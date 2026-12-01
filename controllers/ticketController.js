@@ -1,4 +1,4 @@
-const Ticket = require("../models/Ticket");
+import Ticket from '../models/Ticket.js';
 
 // Create ticket
 const createTicket = async (req, res) => {
@@ -124,7 +124,7 @@ const deleteTicket = async (req, res) => {
   }
 };
 
-module.exports = {
+export {
   createTicket,
   getTickets,
   updateTicket,

@@ -1,6 +1,6 @@
 
-const jwt = require('jsonwebtoken');
-const User = require('../models/User');
+import jwt from 'jsonwebtoken';
+import User from '../models/User.js';
 
 // Generate a JWT for the authenticated user
 const generateToken = (id) => {
@@ -127,7 +127,7 @@ const loginUser = async (req, res) => {
   }
 };
 
-module.exports = {
+export {
   registerUser,
   loginUser
 };
