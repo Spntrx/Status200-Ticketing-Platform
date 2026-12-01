@@ -1,15 +1,15 @@
 
-const express = require('express');
+import express from 'express';
 const router = express.Router();
 
-const {
+import {
   registerUser,
   loginUser
-} = require('../controllers/authController');
+} from '../controllers/authController.js';
 
-const {
+import {
   protect
-} = require('../middleware/authMiddleware');
+} from '../middleware/authMiddleware.js';
 
 // Public authentication routes
 router.post('/register', registerUser);
@@ -25,4 +25,4 @@ router.get('/me', protect, (req, res) => {
   });
 });
 
-module.exports = router;
+export default router;

@@ -1,14 +1,14 @@
-const express = require("express");
+import express from 'express';
 
-const {
+import {
   createTicket,
   getTickets,
   updateTicket,
   deleteTicket,
   getTicketById
-} = require("../controllers/ticketController");
+} from '../controllers/ticketController.js';
 
-const { protect } = require("../middleware/authMiddleware");
+import { protect } from '../middleware/authMiddleware.js';
 
 const router = express.Router();
 
@@ -21,4 +21,4 @@ router.get("/:id", getTicketById);
 router.put("/:id", updateTicket);
 router.delete("/:id", deleteTicket);
 
-module.exports = router;
+export default router;
