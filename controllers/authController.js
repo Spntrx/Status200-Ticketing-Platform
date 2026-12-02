@@ -1,4 +1,5 @@
 
+import { ROLES } from '../utils/roles.js';
 import jwt from 'jsonwebtoken';
 import User from '../models/User.js';
 
@@ -17,6 +18,13 @@ const generateToken = (id) => {
 // @desc    Register a new user
 // @route   POST /api/auth/register
 // @access  Public
+/**
+ * Register user.
+ * Public registration always assigns user role; supplied roles are ignored.
+ * @param {import("express").Request} req - Express request.
+ * @param {import("express").Response} res - JSON response.
+ * @returns {Promise<void>} Completion of request handling.
+ */
 const registerUser = async (req, res) => {
   try {
     const { name, email, password } = req.body;
@@ -49,7 +57,8 @@ const registerUser = async (req, res) => {
     const user = await User.create({
       name: name.trim(),
       email: normalizedEmail,
-      password
+      password,
+      role: ROLES.USER
     });
 
     res.status(201).json({
@@ -84,6 +93,13 @@ const registerUser = async (req, res) => {
 // @desc    Authenticate a user
 // @route   POST /api/auth/login
 // @access  Public
+/**
+ * Log in.
+ * Returns a JWT valid for one day.
+ * @param {import("express").Request} req - Express request.
+ * @param {import("express").Response} res - JSON response.
+ * @returns {Promise<void>} Completion of request handling.
+ */
 const loginUser = async (req, res) => {
   try {
     const { email, password } = req.body;

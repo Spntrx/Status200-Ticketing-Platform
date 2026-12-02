@@ -26,6 +26,13 @@ const ticketSchema = new mongoose.Schema(
       default: "open",
     },
 
+    comments: [{
+      author: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
+      authorName: { type: String, required: true },
+      message: { type: String, required: true, trim: true, maxlength: 2000 },
+      createdAt: { type: Date, default: Date.now },
+    }],
+
     createdBy: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "User",

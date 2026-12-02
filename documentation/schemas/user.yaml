@@ -1,0 +1,54 @@
+components:
+  schemas:
+    User:
+      type: object
+      properties:
+        _id: &id003
+          type: string
+          pattern: ^[a-fA-F0-9]{24}$
+          example: 507f1f77bcf86cd799439011
+        name:
+          type: string
+        email:
+          type: string
+        role: &id002
+          type: string
+          enum:
+          - user
+          - agent
+          - admin
+        createdAt: &id001
+          type: string
+          format: date-time
+        updatedAt: *id001
+        __v:
+          type: integer
+      required:
+      - _id
+      - name
+      - email
+      - role
+    ProfileUpdate:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+        email:
+          type: string
+          minLength: 1
+    RoleUpdate:
+      type: object
+      properties:
+        role: *id002
+      required:
+      - role
+    UserDeleted:
+      type: object
+      properties:
+        message:
+          type: string
+        id: *id003
+      required:
+      - message
+      - id

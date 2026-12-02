@@ -1,18 +1,14 @@
 import express from 'express';
-const router = express.Router();
-import {
-  getAllUsers,
-  getUserProfile,
-  updateUserProfile,
-  deleteUser,
-} from '../controllers/userController.js';
-
+import { getAllUsers, getUserProfile, updateUserProfile, updateUserRole, deleteUser } from '../controllers/userController.js';
 import { protect } from '../middleware/authMiddleware.js';
+import { authorize } from '../middleware/authorize.js';
+import { ROLES } from '../utils/roles.js';
 
-// Routes mounted at /api/users
-router.get('/', protect, getAllUsers);
-router.get('/profile', protect, getUserProfile);
-router.put('/profile', protect, updateUserProfile);
-router.delete('/:id', protect, deleteUser);
-
+const router = express.Router();
+router.use(protect, authorize(...Object.values(ROLES)));
+router.get('/', authorize(ROLES.ADMIN), getAllUsers);
+router.get('/profile', getUserProfile);
+router.put('/profile', updateUserProfile);
+router.patch('/:id/role', authorize(ROLES.ADMIN), updateUserRole);
+router.delete('/:id', authorize(ROLES.ADMIN), deleteUser);
 export default router;

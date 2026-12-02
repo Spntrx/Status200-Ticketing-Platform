@@ -1,91 +1,51 @@
-import User from '../models/User.js';
+import * as service from '../services/userService.js';
+import { asyncHandler } from '../utils/asyncHandler.js';
 
-// @desc    Get all users (for ticket assignment dropdowns / admin view)
-// @route   GET /api/users
-// @access  Private / Public (First Release)
-const getAllUsers = async (req, res) => {
-  try {
-    const users = await User.find().select('-password');
-    res.status(200).json(users);
-  } catch (error) {
-    res.status(500).json({ message: 'Server error fetching users', error: error.message });
-  }
-};
-
-// @desc    Get current logged-in user profile (or by ID param)
-// @route   GET /api/users/profile
-// @access  Private
-const getUserProfile = async (req, res) => {
-  try {
-    // Uses req.user.id from Member 2's authMiddleware, or falls back to query/param ID
-    const userId = req.user?.id || req.user?._id || req.query.id;
-    if (!userId) {
-      return res.status(400).json({ message: 'User ID not provided or user not authenticated' });
-    }
-
-    const user = await User.findById(userId).select('-password');
-    if (!user) {
-      return res.status(404).json({ message: 'User not found' });
-    }
-
-    res.status(200).json(user);
-  } catch (error) {
-    res.status(500).json({ message: 'Server error fetching profile', error: error.message });
-  }
-};
-
-// @desc    Update user profile details
-// @route   PUT /api/users/profile
-// @access  Private
-const updateUserProfile = async (req, res) => {
-  try {
-    const userId = req.user?.id || req.user?._id || req.body.id;
-    if (!userId) {
-      return res.status(400).json({ message: 'User ID not provided or user not authenticated' });
-    }
-
-    const user = await User.findById(userId);
-    if (!user) {
-      return res.status(404).json({ message: 'User not found' });
-    }
-
-    // Update allowed fields
-    user.name = req.body.name || user.name;
-    user.email = req.body.email || user.email;
-    if (req.body.role) user.role = req.body.role;
-
-    const updatedUser = await user.save();
-
-    res.status(200).json({
-      _id: updatedUser._id,
-      name: updatedUser.name,
-      email: updatedUser.email,
-      role: updatedUser.role,
-    });
-  } catch (error) {
-    res.status(500).json({ message: 'Server error updating profile', error: error.message });
-  }
-};
-
-// @desc    Delete user account
-// @route   DELETE /api/users/:id
-// @access  Private
-const deleteUser = async (req, res) => {
-  try {
-    const user = await User.findByIdAndDelete(req.params.id);
-    if (!user) {
-      return res.status(404).json({ message: 'User not found' });
-    }
-
-    res.status(200).json({ message: 'User deleted successfully', id: req.params.id });
-  } catch (error) {
-    res.status(500).json({ message: 'Server error deleting user', error: error.message });
-  }
-};
-
-export {
-  getAllUsers,
-  getUserProfile,
-  updateUserProfile,
-  deleteUser,
-};
+/**
+ * List users.
+ * Administrator only; passwords excluded.
+ * @param {import("express").Request} req - Express request.
+ * @param {import("express").Response} res - JSON response.
+ * @param {import("express").NextFunction} next - Error forwarding callback.
+ * @returns {Promise<void>} Completion of request handling.
+ */
+export const getAllUsers = asyncHandler(async (req, res) => res.json(await service.listUsers(req.user)));
+/**
+ * Get own profile.
+ * Returns authenticated user profile.
+ * @param {import("express").Request} req - Express request.
+ * @param {import("express").Response} res - JSON response.
+ * @param {import("express").NextFunction} next - Error forwarding callback.
+ * @returns {Promise<void>} Completion of request handling.
+ */
+export const getUserProfile = asyncHandler(async (req, res) => res.json(await service.getProfile(req.user)));
+/**
+ * Update own profile.
+ * Only name and email are updated. Supplying role is forbidden.
+ * @param {import("express").Request} req - Express request.
+ * @param {import("express").Response} res - JSON response.
+ * @param {import("express").NextFunction} next - Error forwarding callback.
+ * @returns {Promise<void>} Completion of request handling.
+ */
+export const updateUserProfile = asyncHandler(async (req, res) => res.json(await service.updateProfile(req.user, req.body ?? {})));
+/**
+ * Change user role.
+ * Administrator only. Cannot change own role.
+ * @param {import("express").Request} req - Express request.
+ * @param {import("express").Response} res - JSON response.
+ * @param {import("express").NextFunction} next - Error forwarding callback.
+ * @returns {Promise<void>} Completion of request handling.
+ */
+export const updateUserRole = asyncHandler(async (req, res) => res.json(await service.changeRole(req.user, req.params.id, req.body?.role)));
+/**
+ * Delete user.
+ * Administrator only. Cannot delete own account. Tickets and comments are not cascade deleted.
+ * @param {import("express").Request} req - Express request.
+ * @param {import("express").Response} res - JSON response.
+ * @param {import("express").NextFunction} next - Error forwarding callback.
+ * @returns {Promise<void>} Completion of request handling.
+ */
+export const deleteUser = asyncHandler(async (req, res) => {
+  await service.deleteUser(req.user, req.params.id);
+  res.json({ message: 'User deleted successfully', id: req.params.id });
+});
