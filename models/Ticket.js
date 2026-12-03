@@ -44,6 +44,8 @@ const ticketSchema = new mongoose.Schema(
   }
 );
 
+ticketSchema.index({ createdBy: 1, createdAt: -1 });
+
 const Ticket = mongoose.model("Ticket", ticketSchema);
 
 export default Ticket;

@@ -1,6 +1,10 @@
+
 import 'dotenv/config';
 import express from 'express';
 import cors from 'cors';
+import path from 'path';
+import { fileURLToPath } from 'url';
+
 import connectDB from './config/db.js';
 
 import authRoutes from './routes/authRoutes.js';
@@ -9,33 +13,34 @@ import ticketRoutes from './routes/ticketRoutes.js';
 
 import { errorHandler } from './middleware/errorMiddleware.js';
 
-// NEW: Swagger imports
 import swaggerUi from 'swagger-ui-express';
 import swaggerSpec from './config/swagger.js';
 
-const app = express();
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
-// Connect Database
-connectDB();
+const app = express();
 
 // Middleware
 app.use(cors());
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
+// Serve existing frontend files
+app.use(express.static(path.join(__dirname, 'public')));
+
 // API Routes
 app.use('/api/auth', authRoutes);
 app.use('/api/users', userRoutes);
 app.use('/api/tickets', ticketRoutes);
 
-// NEW: Swagger Documentation
+// Swagger Documentation
 app.use(
   '/api/docs',
   swaggerUi.serve,
   swaggerUi.setup(swaggerSpec)
 );
 
-// NEW: OpenAPI JSON Specification
+// OpenAPI JSON Specification
 app.get('/api/docs.json', (req, res) => {
   res.json(swaggerSpec);
 });
@@ -59,8 +64,7 @@ app.use((req, res) => {
 // Centralized error handling
 app.use(errorHandler);
 
-
-
+// Start server after database connection
 const PORT = process.env.PORT || 5000;
 
 const startServer = async () => {
