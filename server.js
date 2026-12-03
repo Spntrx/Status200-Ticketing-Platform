@@ -20,9 +20,6 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 const app = express();
 
-// Connect Database
-connectDB();
-
 // Middleware
 app.use(cors());
 app.use(express.json());
@@ -67,8 +64,17 @@ app.use((req, res) => {
 // Centralized error handling
 app.use(errorHandler);
 
+// Start server after database connection
 const PORT = process.env.PORT || 5000;
 
-app.listen(PORT, () =>
-  console.log(`Server running on http://localhost:${PORT}`)
-);
+const startServer = async () => {
+  await connectDB();
+
+  app.listen(PORT, () => {
+    console.log(
+      `Server running on http://localhost:${PORT}`
+    );
+  });
+};
+
+startServer();

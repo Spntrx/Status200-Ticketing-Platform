@@ -1,227 +1,172 @@
-
 import 'dotenv/config';
-
 import mongoose from 'mongoose';
+
 import User from '../models/User.js';
 import Ticket from '../models/Ticket.js';
 
-const MONGO_URI = process.env.MONGO_URI || process.env.MONGODB_URI;
+import {
+  accounts,
+  tickets
+} from './seed/fixtures.js';
 
-// Admin password use env. Set it to any password
-const admin = {
-  name: "Admin",
-  email: "admin@example.com",
-  password: process.env.ADMIN_PASSWORD || "Admin@12345",
-  role: "admin",
-};
+const uri =
+  process.env.MONGO_URI ||
+  process.env.MONGODB_URI;
 
-// 10 regular users
-const users = Array.from({ length: 10 }, (_, i) => ({
-  name: `User ${i + 1}`,
-  email: `user${i + 1}@example.com`,
-  password: "Password@123",
-  role: "user",
-}));
+const password = process.env.SEED_PASSWORD;
 
-// Sample tickets
-const sampleTickets = [
-  {
-    title: "Unable to login",
-    description: "I cannot access my account using my credentials.",
-    priority: "high",
-    status: "open",
-    userIndex: 1,
-  },
-  {
-    title: "Password reset request",
-    description: "I forgot my password and need assistance resetting it.",
-    priority: "medium",
-    status: "in progress",
-    userIndex: 1,
-  },
-  {
-    title: "Dashboard not loading",
-    description: "The dashboard displays a blank page after login.",
-    priority: "high",
-    status: "open",
-    userIndex: 2,
-  },
-  {
-    title: "Profile information update",
-    description: "I need to update my contact information.",
-    priority: "low",
-    status: "closed",
-    userIndex: 2,
-  },
-  {
-    title: "Payment processing error",
-    description: "My payment failed even though my card was charged.",
-    priority: "high",
-    status: "in progress",
-    userIndex: 3,
-  },
-  {
-    title: "Application running slowly",
-    description: "The application takes too long to load pages.",
-    priority: "medium",
-    status: "open",
-    userIndex: 3,
-  },
-  {
-    title: "Email notification missing",
-    description: "I am not receiving email notifications.",
-    priority: "low",
-    status: "closed",
-    userIndex: 4,
-  },
-  {
-    title: "File upload failure",
-    description: "Unable to upload PDF documents to the platform.",
-    priority: "high",
-    status: "open",
-    userIndex: 4,
-  },
-  {
-    title: "Account verification issue",
-    description: "The verification link is not working.",
-    priority: "medium",
-    status: "in progress",
-    userIndex: 5,
-  },
-  {
-    title: "Incorrect billing information",
-    description: "My billing address is displayed incorrectly.",
-    priority: "low",
-    status: "open",
-    userIndex: 6,
-  },
-  {
-    title: "Server connection error",
-    description: "The application displays a server connection error.",
-    priority: "high",
-    status: "open",
-    userIndex: 7,
-  },
-  {
-    title: "Unable to download report",
-    description: "The download button does not generate a report.",
-    priority: "medium",
-    status: "closed",
-    userIndex: 8,
-  },
-  {
-    title: "Mobile layout issue",
-    description: "The navigation menu overlaps the content on mobile.",
-    priority: "low",
-    status: "in progress",
-    userIndex: 9,
-  },
-  {
-    title: "Unexpected logout",
-    description: "My session expires unexpectedly while using the application.",
-    priority: "high",
-    status: "open",
-    userIndex: 10,
-  },
-  {
-    title: "Feature request",
-    description: "Please add an option to export tickets as CSV.",
-    priority: "low",
-    status: "open",
-    userIndex: 10,
-  },
-];
+const destroy = process.argv.includes('-d');
 
-const importData = async () => {
-  // Create admin if not already created
-  let adminUser = await User.findOne({
-    email: admin.email,
-  });
-
-  if (!adminUser) {
-    adminUser = await User.create(admin);
-    console.log("Admin created");
-  } else {
-    console.log("Admin already exists. Skipping...");
+// Import sample data
+async function importData() {
+  if (!password || password.length < 12) {
+    throw new Error(
+      'Set SEED_PASSWORD to at least 12 characters'
+    );
   }
 
-  // Create users if they don't already exist
-  const createdUsers = [];
+  const users = new Map();
 
-  for (const userData of users) {
+  // Create users
+  for (const account of accounts) {
     let user = await User.findOne({
-      email: userData.email,
+      email: account.email
     });
 
     if (!user) {
-      user = await User.create(userData);
-      console.log(`Created: ${user.email}`);
-    } else {
-      console.log(`Already exists: ${user.email}`);
+      user = await User.create({
+        ...account,
+        password
+      });
     }
 
-    createdUsers.push(user);
+    if (
+      user.role !== account.role ||
+      user.name !== account.name
+    ) {
+      throw new Error(
+        `Seed account conflict: ${account.email}`
+      );
+    }
+
+    users.set(account.email, user);
   }
 
-  // Include admin and regular users
-  const allUsers = [adminUser, ...createdUsers];
+  let created = 0;
 
-  // Create tickets if they don't already exist
-  for (const ticketData of sampleTickets) {
-    const { userIndex, ...ticket } = ticketData;
+  // Create tickets and comments
+  for (const fixture of tickets) {
+    const {
+      ownerEmail,
+      comments,
+      ...fields
+    } = fixture;
 
-    const createdBy = allUsers[userIndex]._id;
+    const createdBy = users.get(ownerEmail)._id;
 
-    const existingTicket = await Ticket.findOne({
-      title: ticket.title,
+    // Prevent duplicate tickets
+    if (
+      await Ticket.exists({
+        title: fields.title,
+        createdBy
+      })
+    ) {
+      continue;
+    }
+
+    await Ticket.create({
+      ...fields,
       createdBy,
+
+      comments: comments.map(
+        ({ email, message }, index) => ({
+          author: users.get(email)._id,
+
+          authorName: users.get(email).name,
+
+          message,
+
+          createdAt: new Date(
+            Date.now() - (1 - index) * 60000
+          )
+        })
+      )
     });
 
-    if (!existingTicket) {
-      await Ticket.create({
-        ...ticket,
-        createdBy,
-      });
-
-      console.log(`Ticket created: ${ticket.title}`);
-    } else {
-      console.log(`Ticket already exists: ${ticket.title}`);
-    }
+    created++;
   }
 
-  console.log("Seeding completed!");
-};
+  console.log(
+    `Seed complete: ${users.size} demo accounts available; ` +
+    `${created} new tickets, ` +
+    `${created * 2} new comments.`
+  );
+}
 
-const destroyData = async () => {
-  await Ticket.deleteMany();
-  await User.deleteMany();
+// Remove matching demo tickets only
+async function destroyData() {
+  let deleted = 0;
 
-  console.log("All users and tickets removed");
-};
+  for (const fixture of tickets) {
+    const account = accounts.find(
+      a => a.email === fixture.ownerEmail
+    );
 
-const run = async () => {
+    const owner = await User.findOne(account);
+
+    if (!owner) continue;
+
+    const result = await Ticket.deleteMany({
+      title: fixture.title,
+      createdBy: owner._id
+    });
+
+    deleted += result.deletedCount;
+  }
+
+  console.log(
+    `Removed ${deleted} demo tickets and their embedded comments. ` +
+    'Demo accounts retained.'
+  );
+}
+
+// Execute seed script
+async function run() {
   try {
-    if (!MONGO_URI) {
-      throw new Error("MONGO_URI is not set in your environment/.env");
+    if (!uri) {
+      throw new Error(
+        'MONGO_URI is not configured'
+      );
     }
 
-    await mongoose.connect(MONGO_URI);
+    if (
+      process.env.ALLOW_SEED !== 'true' ||
+      process.env.NODE_ENV === 'production'
+    ) {
+      throw new Error(
+        'Seeding requires ALLOW_SEED=true in a non-production environment'
+      );
+    }
 
-    if (process.argv[2] === "-d") {
+    await mongoose.connect(uri);
+
+    if (destroy) {
       await destroyData();
     } else {
       await importData();
     }
 
-    await mongoose.disconnect();
-    process.exit(0);
-
   } catch (error) {
-    console.error("Seeding failed:", error.message);
+    console.error(
+      'Seeding failed:',
+      error.message
+    );
 
-    await mongoose.disconnect().catch(() => {});
-    process.exit(1);
+    process.exitCode = 1;
+
+  } finally {
+    await mongoose.disconnect();
   }
-};
+}
 
 run();
