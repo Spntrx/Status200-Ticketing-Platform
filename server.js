@@ -19,7 +19,7 @@ connectDB();
 app.use(cors());
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
-app.use(express.static(path.join(__dirname, 'public')));
+app.use(express.static(path.join(__dirname, 'client/dist')));
 
 // API Routes (Uncomment as teammates merge their branches)
 app.use('/api/auth', authRoutes);
@@ -29,6 +29,11 @@ app.use('/api/tickets', ticketRoutes);
 // Health Check Endpoint
 app.get('/api/health', (req, res) => {
   res.status(200).json({ status: 'OK', team: 'Status 200', message: 'Ticketing API running' });
+});
+
+// React Router Fallback
+app.use((req, res) => {
+  res.sendFile(path.join(__dirname, 'client/dist/index.html'));
 });
 
 const PORT = process.env.PORT || 5000;
