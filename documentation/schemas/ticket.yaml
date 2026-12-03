@@ -1,0 +1,78 @@
+components:
+  schemas:
+    Ticket:
+      type: object
+      properties:
+        _id: &id001
+          type: string
+          pattern: ^[a-fA-F0-9]{24}$
+          example: 507f1f77bcf86cd799439011
+        title:
+          type: string
+        description:
+          type: string
+        priority: &id004
+          type: string
+          enum: &id003
+          - low
+          - medium
+          - high
+        status: &id005
+          type: string
+          enum:
+          - open
+          - in progress
+          - closed
+        createdBy: *id001
+        comments:
+          type: array
+          items:
+            $ref: '#/components/schemas/Comment'
+        createdAt: &id002
+          type: string
+          format: date-time
+        updatedAt: *id002
+        __v:
+          type: integer
+      required:
+      - _id
+      - title
+      - description
+      - createdBy
+    TicketCreate:
+      type: object
+      properties:
+        title:
+          type: string
+          minLength: 1
+        description:
+          type: string
+          minLength: 1
+        priority:
+          type: string
+          enum: *id003
+          default: medium
+      required:
+      - title
+      - description
+    TicketUpdate:
+      type: object
+      properties:
+        title:
+          type: string
+          minLength: 1
+        description:
+          type: string
+          minLength: 1
+        priority: *id004
+        status: *id005
+    TicketResult:
+      type: object
+      properties:
+        message:
+          type: string
+        ticket:
+          $ref: '#/components/schemas/Ticket'
+      required:
+      - message
+      - ticket

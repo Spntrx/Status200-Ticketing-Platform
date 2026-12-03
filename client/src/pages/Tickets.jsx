@@ -67,7 +67,7 @@ export default function Tickets() {
     try {
       await apiFetch(`/api/tickets/${id}/comments`, {
         method: 'POST',
-        body: JSON.stringify({ text }),
+        body: JSON.stringify({ message: text }),
       });
       setCommentText((prev) => ({ ...prev, [id]: '' }));
       loadTickets();
@@ -150,7 +150,7 @@ export default function Tickets() {
               <div style={{ marginTop: '12px', paddingTop: '10px', borderTop: '1px solid #1e293b' }}>
                 {(t.comments || []).map((c, idx) => (
                   <div key={idx} style={{ fontSize: '13px', color: '#94a3b8', marginBottom: '4px' }}>
-                    <strong>{c.authorName || c.author?.name || 'User'}:</strong> {c.text}
+                    <strong>{c.authorName || c.author?.name || 'User'}:</strong> {c.message || c.text}
                   </div>
                 ))}
                 <div style={{ display: 'flex', gap: '8px', marginTop: '8px' }}>

@@ -4,6 +4,19 @@ describe("Status 200 - User CRUD API Tests", () => {
   let userB;
   let headersA;
   let headersB;
+  let adminHeaders;
+  let roleTestId;
+  let protectedTicketId;
+
+  function deleteTestUser(id) {
+    return cy.request({
+      method: "DELETE",
+      url: `/api/users/${id}`,
+      headers: adminHeaders,
+      failOnStatusCode: false,
+      log: false
+    });
+  }
 
   function registerUser(name) {
     return cy.request("POST", "/api/auth/register", {
@@ -27,6 +40,24 @@ describe("Status 200 - User CRUD API Tests", () => {
   }
 
   before(() => {
+    cy.task("createLocalTestAdmin", null, {
+      log: false
+    }).then(credentials => {
+      return cy.request({
+        method: "POST",
+        url: "/api/auth/login",
+        body: credentials,
+        log: false
+      });
+    }).then(({ status, body }) => {
+      expect(status).to.equal(200);
+      expect(body.role).to.equal("admin");
+
+      adminHeaders = {
+        Authorization: `Bearer ${body.token}`
+      };
+    });
+
     registerUser("CRUD Test User A").then((result) => {
       userA = result.user;
       headersA = result.headers;
@@ -38,14 +69,24 @@ describe("Status 200 - User CRUD API Tests", () => {
     });
   });
 
-  it("01 - Retrieves authenticated user directory", () => {
+  it("01 - Restricts user directory to administrators", () => {
     cy.request({
       url: "/api/users",
-      headers: headersA
+      headers: headersA,
+      failOnStatusCode: false
+    }).its("status").should("eq", 403);
+
+    cy.request({
+      url: "/api/users",
+      headers: adminHeaders,
+      log: false
     }).then(({ status, body }) => {
       expect(status).to.equal(200);
       expect(body).to.be.an("array");
-      expect(body.some(u => u._id === userA._id)).to.be.true;
+
+      expect(
+        body.some(u => u._id === userA._id)
+      ).to.be.true;
     });
   });
 
@@ -70,7 +111,8 @@ describe("Status 200 - User CRUD API Tests", () => {
   });
 
   it("04 - Updates own profile", () => {
-    const email = `updated-${Date.now()}-${Cypress._.random(1000, 9999)}@example.com`;
+    const email =
+      `updated-${Date.now()}-${Cypress._.random(1000, 9999)}@example.com`;
 
     cy.request({
       method: "PUT",
@@ -169,7 +211,8 @@ describe("Status 200 - User CRUD API Tests", () => {
   it("12 - Never exposes user passwords", () => {
     cy.request({
       url: "/api/users",
-      headers: headersA
+      headers: adminHeaders,
+      log: false
     }).then(({ body }) => {
       body.forEach(user => {
         expect(user).not.to.have.property("password");
@@ -201,13 +244,11 @@ describe("Status 200 - User CRUD API Tests", () => {
       expect(status).to.equal(201);
       expect(body.role).to.equal("user");
 
-      cy.request({
-        method: "DELETE",
-        url: `/api/users/${body._id}`,
-        headers: {
-          Authorization: `Bearer ${body.token}`
-        }
-      }).its("status").should("eq", 200);
+      roleTestId = body._id;
+
+      deleteTestUser(roleTestId)
+        .its("status")
+        .should("eq", 200);
     });
   });
 
@@ -224,10 +265,13 @@ describe("Status 200 - User CRUD API Tests", () => {
     }).then(({ body }) => {
       const ticketId = body.ticket._id;
 
+      protectedTicketId = ticketId;
+
       cy.request({
         method: "DELETE",
         url: `/api/users/${userA._id}`,
-        headers: headersA,
+        headers: adminHeaders,
+        log: false,
         failOnStatusCode: false
       }).its("status").should("eq", 409);
 
@@ -239,37 +283,53 @@ describe("Status 200 - User CRUD API Tests", () => {
     });
   });
 
-  it("16 - Deletes own test account", () => {
+  it("16 - Restricts account deletion to administrators", () => {
     cy.request({
       method: "DELETE",
       url: `/api/users/${userA._id}`,
-      headers: headersA
-    }).its("status").should("eq", 200);
+      headers: headersA,
+      failOnStatusCode: false
+    }).its("status").should("eq", 403);
+
+    deleteTestUser(userA._id)
+      .its("status")
+      .should("eq", 200);
 
     cy.request({
       url: `/api/users/${userA._id}`,
-      headers: headersB,
-      failOnStatusCode: false
+      headers: adminHeaders,
+      failOnStatusCode: false,
+      log: false
     }).its("status").should("eq", 404);
   });
 
   after(() => {
-    if (userA && headersA) {
+    if (protectedTicketId && headersA) {
       cy.request({
         method: "DELETE",
-        url: `/api/users/${userA._id}`,
+        url: `/api/tickets/${protectedTicketId}`,
         headers: headersA,
-        failOnStatusCode: false
+        failOnStatusCode: false,
+        log: false
       });
     }
 
-    if (userB && headersB) {
-      cy.request({
-        method: "DELETE",
-        url: `/api/users/${userB._id}`,
-        headers: headersB,
-        failOnStatusCode: false
-      });
+    if (adminHeaders) {
+      for (const id of [
+        userA?._id,
+        userB?._id,
+        roleTestId
+      ].filter(Boolean)) {
+        deleteTestUser(id).then(({ status }) => {
+          if (![200, 404].includes(status)) {
+            cy.log(`Test account cleanup returned ${status}`);
+          }
+        });
+      }
     }
+
+    cy.task("removeLocalTestAdmin", null, {
+      log: false
+    });
   });
 });

@@ -1,4 +1,5 @@
 
+import { ROLES } from '../utils/roles.js';
 import mongoose from 'mongoose';
 import bcrypt from 'bcryptjs';
 
@@ -27,8 +28,8 @@ const userSchema = new mongoose.Schema(
 
     role: {
       type: String,
-      enum: ['user', 'agent', 'admin'],
-      default: 'user'
+      enum: Object.values(ROLES),
+      default: ROLES.USER
     }
   },
   {

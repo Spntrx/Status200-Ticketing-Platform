@@ -1,0 +1,69 @@
+components:
+  schemas:
+    RegisterRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+        email:
+          type: string
+          minLength: 1
+        password:
+          type: string
+          minLength: 8
+          format: password
+      required:
+      - name
+      - email
+      - password
+    LoginRequest:
+      type: object
+      properties:
+        email:
+          type: string
+        password:
+          type: string
+          format: password
+      required:
+      - email
+      - password
+    AuthResponse:
+      type: object
+      properties:
+        _id: &id001
+          type: string
+          pattern: ^[a-fA-F0-9]{24}$
+          example: 507f1f77bcf86cd799439011
+        name:
+          type: string
+        email:
+          type: string
+        role: &id002
+          type: string
+          enum:
+          - user
+          - agent
+          - admin
+        token:
+          type: string
+      required:
+      - _id
+      - name
+      - email
+      - role
+      - token
+    Identity:
+      type: object
+      properties:
+        _id: *id001
+        name:
+          type: string
+        email:
+          type: string
+        role: *id002
+      required:
+      - _id
+      - name
+      - email
+      - role

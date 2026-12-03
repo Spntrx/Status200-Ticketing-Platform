@@ -1,0 +1,15 @@
+/api/health:
+  get:
+    tags:
+    - Health
+    operationId: getHealth
+    summary: Health check
+    description: Reports API availability; does not verify database connectivity.
+    security: []
+    responses:
+      '200':
+        description: Successful response
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Health'
