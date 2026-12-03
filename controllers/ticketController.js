@@ -1,133 +1,65 @@
-import Ticket from '../models/Ticket.js';
+import * as service from '../services/ticketService.js';
+import { asyncHandler } from '../utils/asyncHandler.js';
 
-// Create ticket
-const createTicket = async (req, res) => {
-  try {
-    const { title, description, priority } = req.body;
+/**
+ * Create ticket.
+ * Owner is the authenticated user. Initial status is open.
+ * @param {import("express").Request} req - Express request.
+ * @param {import("express").Response} res - JSON response.
+ * @param {import("express").NextFunction} next - Error forwarding callback.
+ * @returns {Promise<void>} Completion of request handling.
+ */
+export const createTicket = asyncHandler(async (req, res) => {
+  const ticket = await service.createTicket(req.user, req.body);
+  res.status(201).json({ message: 'Ticket created successfully', ticket });
+});
 
-    const ticket = await Ticket.create({
-      title,
-      description,
-      priority,
-      createdBy: req.user._id,
-    });
+/**
+ * List and filter tickets.
+ * Admins and agents can access all tickets; users can access only their own. Filters combine; newest tickets first.
+ * @param {import("express").Request} req - Express request.
+ * @param {import("express").Response} res - JSON response.
+ * @param {import("express").NextFunction} next - Error forwarding callback.
+ * @returns {Promise<void>} Completion of request handling.
+ */
+export const getTickets = asyncHandler(async (req, res) => {
+  res.json(await service.findTickets(req.user, req.query));
+});
 
-    res.status(201).json({
-      message: "Ticket created successfully",
-      ticket,
-    });
-  } catch (error) {
-    res.status(500).json({
-      message: "Error creating ticket",
-      error: error.message,
-    });
-  }
-};
+/**
+ * Get ticket.
+ * Admins and agents can access all tickets; users can access only their own.
+ * @param {import("express").Request} req - Express request.
+ * @param {import("express").Response} res - JSON response.
+ * @param {import("express").NextFunction} next - Error forwarding callback.
+ * @returns {Promise<void>} Completion of request handling.
+ */
+export const getTicketById = asyncHandler(async (req, res) => {
+  res.json(await service.findTicket(req.user, req.params.id));
+});
 
-// Get user's tickets
-const getTickets = async (req, res) => {
-  try {
-    const tickets = await Ticket.find({
-      createdBy: req.user._id,
-    }).sort({ createdAt: -1 });
+/**
+ * Update ticket.
+ * Admins and agents can access all tickets; users can access only their own. Only title, description, priority and status are updated; omitted fields remain unchanged.
+ * @param {import("express").Request} req - Express request.
+ * @param {import("express").Response} res - JSON response.
+ * @param {import("express").NextFunction} next - Error forwarding callback.
+ * @returns {Promise<void>} Completion of request handling.
+ */
+export const updateTicket = asyncHandler(async (req, res) => {
+  const ticket = await service.updateTicket(req.user, req.params.id, req.body);
+  res.json({ message: 'Ticket updated successfully', ticket });
+});
 
-    res.status(200).json(tickets);
-  } catch (error) {
-    res.status(500).json({
-      message: "Error retrieving tickets",
-      error: error.message,
-    });
-  }
-};
-
-// Get ticket by ID
-const getTicketById = async (req, res) => {
-  try {
-    const ticket = await Ticket.findOne({
-      _id: req.params.id,
-      createdBy: req.user._id,
-    });
-
-    if (!ticket) {
-      return res.status(404).json({
-        message: "Ticket not found or unauthorized",
-      });
-    }
-
-    res.status(200).json(ticket);
-
-  } catch (error) {
-    res.status(500).json({
-      message: "Error retrieving ticket",
-      error: error.message,
-    });
-  }
-};
-
-// Update ticket
-const updateTicket = async (req, res) => {
-  try {
-    const ticket = await Ticket.findOne({
-      _id: req.params.id,
-      createdBy: req.user._id,
-    });
-
-    if (!ticket) {
-      return res.status(404).json({
-        message: "Ticket not found or unauthorized",
-      });
-    }
-
-    const { title, description, priority, status } = req.body;
-
-    if (title !== undefined) ticket.title = title;
-    if (description !== undefined) ticket.description = description;
-    if (priority !== undefined) ticket.priority = priority;
-    if (status !== undefined) ticket.status = status;
-
-    await ticket.save();
-
-    res.status(200).json({
-      message: "Ticket updated successfully",
-      ticket,
-    });
-  } catch (error) {
-    res.status(500).json({
-      message: "Error updating ticket",
-      error: error.message,
-    });
-  }
-};
-
-// Delete ticket
-const deleteTicket = async (req, res) => {
-  try {
-    const ticket = await Ticket.findOneAndDelete({
-      _id: req.params.id,
-      createdBy: req.user._id,
-    });
-
-    if (!ticket) {
-      return res.status(404).json({
-        message: "Ticket not found or unauthorized",
-      });
-    }
-
-    res.status(200).json({
-      message: "Ticket deleted successfully",
-    });
-  } catch (error) {
-    res.status(500).json({
-      message: "Error deleting ticket",
-      error: error.message,
-    });
-  }
-};
-
-export {
-  createTicket,
-  getTickets,
-  updateTicket,
-  deleteTicket,
-  getTicketById
-};
+/**
+ * Delete ticket.
+ * Admins may delete any ticket; users may delete their own. Agents cannot delete tickets.
+ * @param {import("express").Request} req - Express request.
+ * @param {import("express").Response} res - JSON response.
+ * @param {import("express").NextFunction} next - Error forwarding callback.
+ * @returns {Promise<void>} Completion of request handling.
+ */
+export const deleteTicket = asyncHandler(async (req, res) => {
+  await service.deleteTicket(req.user, req.params.id);
+  res.json({ message: 'Ticket deleted successfully' });
+});

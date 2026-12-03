@@ -1,0 +1,225 @@
+
+/api/users:
+  get:
+    tags:
+      - Users
+    operationId: getAllUsers
+    summary: List users
+    description: Administrator only; passwords excluded.
+    security:
+      - bearerAuth: []
+    responses:
+      '200':
+        description: Successful response
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                $ref: '#/components/schemas/User'
+      '401':
+        description: Missing, invalid or expired authentication
+      '403':
+        description: Administrator access required
+      '500':
+        description: Internal server error
+
+/api/users/profile:
+  get:
+    tags:
+      - Users
+    operationId: getUserProfile
+    summary: Get own profile
+    description: Returns the authenticated user profile without password information.
+    security:
+      - bearerAuth: []
+    responses:
+      '200':
+        description: Successful response
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/User'
+      '401':
+        description: Missing, invalid or expired authentication
+      '403':
+        description: Forbidden
+      '500':
+        description: Internal server error
+
+  put:
+    tags:
+      - Users
+    operationId: updateUserProfile
+    summary: Update own profile
+    description: Only name and email may be updated. Supplying role is forbidden.
+    security:
+      - bearerAuth: []
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ProfileUpdate'
+    responses:
+      '200':
+        description: Profile updated successfully
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/User'
+      '400':
+        description: Invalid profile information
+      '401':
+        description: Missing, invalid or expired authentication
+      '403':
+        description: Forbidden role change
+      '404':
+        description: User not found
+      '409':
+        description: Email already registered
+      '500':
+        description: Internal server error
+
+/api/users/{id}:
+  parameters:
+    - in: path
+      name: id
+      required: true
+      schema:
+        type: string
+        pattern: '^[a-fA-F0-9]{24}$'
+        example: '507f1f77bcf86cd799439011'
+
+  get:
+    tags:
+      - Users
+    operationId: getUserById
+    summary: Retrieve user by ID
+    description: Accessible only to the account owner or an administrator. Passwords are excluded.
+    security:
+      - bearerAuth: []
+    responses:
+      '200':
+        description: User retrieved successfully
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/User'
+      '400':
+        description: Invalid user ID
+      '401':
+        description: Missing, invalid or expired authentication
+      '403':
+        description: Unauthorized access to user
+      '404':
+        description: User not found
+      '500':
+        description: Internal server error
+
+  put:
+    tags:
+      - Users
+    operationId: updateUserById
+    summary: Update user by ID
+    description: Account owner or administrator only. Role changes require the dedicated administrator role endpoint.
+    security:
+      - bearerAuth: []
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ProfileUpdate'
+    responses:
+      '200':
+        description: User updated successfully
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/User'
+      '400':
+        description: Invalid identifier or profile information
+      '401':
+        description: Missing, invalid or expired authentication
+      '403':
+        description: Unauthorized update or forbidden role change
+      '404':
+        description: User not found
+      '409':
+        description: Email already registered
+      '500':
+        description: Internal server error
+
+  delete:
+    tags:
+      - Users
+    operationId: deleteUser
+    summary: Delete user
+    description: Administrator only. Administrators cannot delete their own accounts. Users with associated tickets or comments cannot be deleted.
+    security:
+      - bearerAuth: []
+    responses:
+      '200':
+        description: User deleted successfully
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserDeleted'
+      '400':
+        description: Invalid user ID
+      '401':
+        description: Missing, invalid or expired authentication
+      '403':
+        description: Forbidden or administrator self-deletion
+      '404':
+        description: User not found
+      '409':
+        description: User has associated tickets or comments
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Error'
+      '500':
+        description: Internal server error
+
+/api/users/{id}/role:
+  patch:
+    tags:
+      - Users
+    operationId: updateUserRole
+    summary: Change user role
+    description: Administrator only. Administrators cannot change their own role.
+    security:
+      - bearerAuth: []
+    parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          pattern: '^[a-fA-F0-9]{24}$'
+          example: '507f1f77bcf86cd799439011'
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/RoleUpdate'
+    responses:
+      '200':
+        description: User role updated successfully
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/User'
+      '400':
+        description: Invalid identifier or role
+      '401':
+        description: Missing, invalid or expired authentication
+      '403':
+        description: Forbidden or administrator self-role modification
+      '404':
+        description: User not found
+      '500':
+        description: Internal server error

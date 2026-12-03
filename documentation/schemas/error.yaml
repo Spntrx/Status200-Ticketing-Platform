@@ -1,0 +1,26 @@
+components:
+  schemas:
+    Error: &id001
+      type: object
+      properties:
+        message:
+          type: string
+      required:
+      - message
+    Message: *id001
+    Health:
+      type: object
+      properties:
+        status:
+          type: string
+          example: OK
+        team:
+          type: string
+          example: Status 200
+        message:
+          type: string
+          example: Ticketing API running
+      required:
+      - status
+      - team
+      - message

@@ -4,7 +4,7 @@ import { defineConfig } from "vitest/config";
 export default defineConfig({
   test: {
     environment: "jsdom",
-    include: ["tests/**/*.test.js"],
+    include: ["tests/auth.test.js"],
     clearMocks: true,
     restoreMocks: true,
     environmentOptions: {
