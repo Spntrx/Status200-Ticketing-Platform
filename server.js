@@ -24,9 +24,7 @@ const app = express();
 app.use(cors());
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
-
-// Serve existing frontend files
-app.use(express.static(path.join(__dirname, 'public')));
+app.use(express.static(path.join(__dirname, 'client/dist')));
 
 // API Routes
 app.use('/api/auth', authRoutes);
@@ -54,11 +52,16 @@ app.get('/api/health', (req, res) => {
   });
 });
 
-// Handle unknown routes
-app.use((req, res) => {
+// 404 for unknown API routes only
+app.use('/api', (req, res) => {
   res.status(404).json({
     message: 'Route not found'
   });
+});
+
+// React Router Fallback
+app.use((req, res) => {
+  res.sendFile(path.join(__dirname, 'client/dist/index.html'));
 });
 
 // Centralized error handling
