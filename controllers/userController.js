@@ -1,3 +1,4 @@
+
 import mongoose from 'mongoose';
 import User from '../models/User.js';
 import Ticket from '../models/Ticket.js';
@@ -23,8 +24,10 @@ const publicUser = (user) => ({
 // GET /api/users
 const getAllUsers = async (req, res) => {
   try {
+    // Return plain objects to reduce processing overhead
     const users = await User.find()
-      .select('name email role createdAt updatedAt');
+      .select('name email role createdAt updatedAt')
+      .lean();
 
     return res.status(200).json(users);
   } catch (error) {
@@ -37,23 +40,16 @@ const getAllUsers = async (req, res) => {
 // GET /api/users/profile
 const getUserProfile = async (req, res) => {
   try {
-    const userId = getAuthenticatedId(req);
-
-    if (!userId) {
+    if (!req.user || !getAuthenticatedId(req)) {
       return res.status(401).json({
         message: 'Not authenticated'
       });
     }
 
-    const user = await User.findById(userId);
+    // Reuse the user retrieved by authentication middleware
+    // instead of performing another database query
+    return res.status(200).json(publicUser(req.user));
 
-    if (!user) {
-      return res.status(404).json({
-        message: 'User not found'
-      });
-    }
-
-    return res.status(200).json(publicUser(user));
   } catch (error) {
     return res.status(500).json({
       message: 'Server error fetching profile'
@@ -72,7 +68,7 @@ const getUserById = async (req, res) => {
       });
     }
 
-    const user = await User.findById(id);
+    const user = await User.findById(id).lean();
 
     if (!user) {
       return res.status(404).json({

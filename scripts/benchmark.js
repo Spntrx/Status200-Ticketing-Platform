@@ -1,0 +1,172 @@
+
+import { performance } from 'node:perf_hooks';
+
+const BASE_URL = 'http://localhost:5000';
+const REQUESTS = 100;
+const CONCURRENCY = 10;
+
+async function benchmark(name, path, options = {}) {
+  const durations = [];
+  let successful = 0;
+  let failed = 0;
+
+  async function request() {
+    const start = performance.now();
+
+    try {
+      const response = await fetch(
+        `${BASE_URL}${path}`, options
+      );
+
+      await response.text();
+
+      if (response.ok) {
+        successful++;
+        durations.push(performance.now() - start);
+      } else {
+        failed++;
+      }
+    } catch {
+      failed++;
+    }
+  }
+
+  // Warm-up requests
+  for (let i = 0; i < 5; i++) {
+    const response = await fetch(
+      `${BASE_URL}${path}`, options
+    );
+    await response.text();
+
+    if (!response.ok) {
+      throw new Error(`Warm-up failed: ${name}`);
+    }
+  }
+
+  const totalStart = performance.now();
+
+  for (let i = 0; i < REQUESTS; i += CONCURRENCY) {
+    const batchSize = Math.min(
+      CONCURRENCY, REQUESTS - i
+    );
+
+    await Promise.all(
+      Array.from({ length: batchSize }, request)
+    );
+  }
+
+  const totalTime =
+    (performance.now() - totalStart) / 1000;
+
+  durations.sort((a, b) => a - b);
+
+  const average = durations.length
+    ? durations.reduce((a, b) => a + b, 0) /
+      durations.length
+    : 0;
+
+  const percentile = (p) => durations.length
+    ? durations[Math.ceil(p * durations.length) - 1]
+    : 0;
+
+  return {
+    Endpoint: name,
+    Requests: REQUESTS,
+    Passed: successful,
+    Failed: failed,
+    'Average (ms)': average.toFixed(2),
+    'Median (ms)': percentile(0.5).toFixed(2),
+    'P95 (ms)': percentile(0.95).toFixed(2),
+    'Min (ms)': (durations[0] ?? 0).toFixed(2),
+    'Max (ms)': (durations.at(-1) ?? 0).toFixed(2),
+    'Req/sec': (successful / totalTime).toFixed(2),
+    'Error rate': `${(failed / REQUESTS * 100).toFixed(2)}%`
+  };
+}
+
+async function main() {
+  console.log('\n========================================');
+  console.log(' STATUS 200 - BACKEND PERFORMANCE AUDIT');
+  console.log('========================================');
+  console.log(`Requests per endpoint: ${REQUESTS}`);
+  console.log(`Concurrent requests: ${CONCURRENCY}`);
+  console.log(`Target: ${BASE_URL}`);
+  console.log(`Date: ${new Date().toISOString()}\n`);
+
+  const registration = await fetch(
+    `${BASE_URL}/api/auth/register`,
+    {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        name: 'Performance Test User',
+        email: `benchmark-${Date.now()}@example.com`,
+        password: 'BenchmarkPassword123!'
+      })
+    }
+  );
+
+  if (!registration.ok) {
+    throw new Error('Benchmark registration failed');
+  }
+
+  const user = await registration.json();
+
+  const headers = {
+    Authorization: `Bearer ${user.token}`
+  };
+
+  try {
+    const results = [];
+
+    results.push(
+      await benchmark('API Health', '/api/health')
+    );
+
+    results.push(
+      await benchmark('User Directory', '/api/users', {
+        headers
+      })
+    );
+
+    results.push(
+      await benchmark('User Profile', '/api/users/profile', {
+        headers
+      })
+    );
+
+    results.push(
+      await benchmark('Ticket List', '/api/tickets', {
+        headers
+      })
+    );
+
+    console.table(results);
+
+    const failures = results.reduce(
+      (sum, result) => sum + result.Failed, 0
+    );
+
+    console.log(`\nTotal requests: ${REQUESTS * results.length}`);
+    console.log(`Total failures: ${failures}`);
+    console.log('Benchmark completed.\n');
+
+    if (failures > 0) process.exitCode = 1;
+  } finally {
+    const cleanup = await fetch(
+      `${BASE_URL}/api/users/${user._id}`,
+      { method: 'DELETE', headers }
+    );
+
+    if (!cleanup.ok) {
+      console.warn('Test account cleanup failed.');
+    }
+  }
+}
+
+main().catch(error => {
+  console.error('Benchmark failed:', error.message);
+  process.exitCode = 1;
+});
