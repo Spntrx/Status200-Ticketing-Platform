@@ -1,4 +1,4 @@
-﻿import { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { apiFetch } from '../api';
 
@@ -53,14 +53,14 @@ export default function MyProfile({ user, onUpdateUser, onLogout }) {
   };
 
   return (
-    <div style={{ maxWidth: '520px', margin: '32px auto', padding: '0 20px' }}>
+    <div className="page page-md">
       <div className="card">
         <h2>My Profile</h2>
-        <p style={{ color: '#94a3b8', fontSize: '13px' }}>Role: {profile.role || 'user'}</p>
-        {msg && <p style={{ color: '#4ade80' }}>{msg}</p>}
-        {error && <p style={{ color: '#f87171' }}>{error}</p>}
+        <p className="text-muted text-small">Role: {profile.role || 'user'}</p>
+        {msg && <p className="success-text">{msg}</p>}
+        {error && <p className="error-text">{error}</p>}
 
-        <form onSubmit={handleUpdate} style={{ display: 'grid', gap: '12px', marginTop: '14px' }}>
+        <form onSubmit={handleUpdate} className="form-stack">
           <label>Name</label>
           <input type="text" value={name} onChange={(e) => setName(e.target.value)} required />
           <label>Email</label>
@@ -68,19 +68,8 @@ export default function MyProfile({ user, onUpdateUser, onLogout }) {
           <button type="submit" className="btn-primary">Save Changes</button>
         </form>
 
-        <hr style={{ borderColor: '#1e293b', margin: '24px 0' }} />
-        <button
-          onClick={handleDelete}
-          style={{
-            background: '#dc2626',
-            color: '#fff',
-            border: 'none',
-            padding: '10px 16px',
-            borderRadius: '8px',
-            cursor: 'pointer',
-            fontWeight: '600',
-          }}
-        >
+        <hr className="divider" />
+        <button onClick={handleDelete} className="btn-danger">
           Delete My Account
         </button>
       </div>
