@@ -1,4 +1,4 @@
-﻿import { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { apiFetch } from '../api';
 
 export default function Tickets() {
@@ -86,12 +86,12 @@ export default function Tickets() {
   });
 
   return (
-    <div style={{ maxWidth: '960px', margin: '32px auto', padding: '0 20px' }}>
-      <div className="card" style={{ marginBottom: '20px' }}>
+    <div className="page">
+      <div className="card">
         <h2>Create New Ticket</h2>
-        {error && <p style={{ color: '#f87171' }}>{error}</p>}
-        <form onSubmit={handleCreate} style={{ display: 'grid', gap: '10px', marginTop: '12px' }}>
-          <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: '10px' }}>
+        {error && <p className="error-text">{error}</p>}
+        <form onSubmit={handleCreate} className="form-stack">
+          <div className="form-row">
             <input placeholder="Ticket title..." value={title} onChange={(e) => setTitle(e.target.value)} required />
             <select value={priority} onChange={(e) => setPriority(e.target.value)}>
               <option value="low">Low</option>
@@ -105,9 +105,9 @@ export default function Tickets() {
       </div>
 
       <div className="card">
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px', marginBottom: '16px' }}>
+        <div className="toolbar">
           <h2>Active Tickets ({filteredTickets.length})</h2>
-          <div style={{ display: 'flex', gap: '8px' }}>
+          <div className="toolbar-filters">
             <input
               placeholder="Search tickets..."
               value={search}
@@ -122,38 +122,35 @@ export default function Tickets() {
           </div>
         </div>
 
-        <div style={{ display: 'grid', gap: '14px' }}>
+        <div className="list">
           {filteredTickets.map((t) => (
-            <div key={t._id} style={{ padding: '16px', borderRadius: '10px', background: '#0f172a', border: '1px solid #1e293b' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+            <div key={t._id} className="ticket">
+              <div className="ticket-header">
                 <div>
-                  <strong style={{ fontSize: '16px' }}>{t.title}</strong>
-                  <span style={{ marginLeft: '10px', fontSize: '12px', color: '#93c5fd' }}>[{t.priority}]</span>
-                  <p style={{ margin: '6px 0', color: '#cbd5e1', fontSize: '14px' }}>{t.description}</p>
+                  <strong className="ticket-title">{t.title}</strong>
+                  <span className={`badge badge-${t.priority || 'medium'}`}>{t.priority || 'medium'}</span>
+                  <p className="ticket-desc">{t.description}</p>
                 </div>
 
-                <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+                <div className="ticket-actions">
                   <select value={t.status || 'open'} onChange={(e) => handleStatusChange(t._id, e.target.value)}>
                     <option value="open">Open</option>
                     <option value="in progress">In Progress</option>
                     <option value="closed">Closed</option>
                   </select>
-                  <button
-                    onClick={() => handleDelete(t._id)}
-                    style={{ background: '#dc2626', color: '#fff', border: 'none', padding: '6px 12px', borderRadius: '6px', cursor: 'pointer' }}
-                  >
+                  <button onClick={() => handleDelete(t._id)} className="btn-danger btn-sm">
                     Delete
                   </button>
                 </div>
               </div>
 
-              <div style={{ marginTop: '12px', paddingTop: '10px', borderTop: '1px solid #1e293b' }}>
+              <div className="comments">
                 {(t.comments || []).map((c, idx) => (
-                  <div key={idx} style={{ fontSize: '13px', color: '#94a3b8', marginBottom: '4px' }}>
+                  <div key={idx} className="comment">
                     <strong>{c.authorName || c.author?.name || 'User'}:</strong> {c.message || c.text}
                   </div>
                 ))}
-                <div style={{ display: 'flex', gap: '8px', marginTop: '8px' }}>
+                <div className="comment-form">
                   <input
                     placeholder="Add a comment..."
                     value={commentText[t._id] || ''}

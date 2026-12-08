@@ -1,4 +1,4 @@
-﻿import { useState } from 'react';
+import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { apiFetch } from '../api';
 
@@ -29,17 +29,17 @@ export default function Register({ onLogin }) {
   };
 
   return (
-    <div style={{ maxWidth: '420px', margin: '48px auto', padding: '0 20px' }}>
+    <div className="page page-sm">
       <div className="card">
         <h2>Sign Up</h2>
-        {error && <p style={{ color: '#f87171' }}>{error}</p>}
-        <form onSubmit={handleSubmit} style={{ display: 'grid', gap: '12px', marginTop: '14px' }}>
+        {error && <p className="error-text">{error}</p>}
+        <form onSubmit={handleSubmit} className="form-stack">
           <input type="text" placeholder="Full Name" value={name} onChange={(e) => setName(e.target.value)} required />
           <input type="email" placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} required />
           <input type="password" placeholder="Password" value={password} onChange={(e) => setPassword(e.target.value)} required />
           <button type="submit" className="btn-primary">Create Account</button>
         </form>
-        <p style={{ marginTop: '14px', fontSize: '14px', color: '#94a3b8' }}>
+        <p className="text-muted form-footer">
           Already registered? <Link to="/signin">Sign In</Link>
         </p>
       </div>
